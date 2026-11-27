@@ -127,6 +127,8 @@ end
 
 local rawfreqs={}
 
+local ptag={}
+
 local prog=0
 local wc=0
 local gig=1024*1024*1024/10
@@ -137,7 +139,7 @@ for data in fp:lines() do
 	if prog>last*gig then
 		print(wc.." words" , (last/10).." of 26 gig")
 		last=last+1
---		if last>20 then break end
+--		if last>10 then break end
 	end
 	
 	for word in data:gmatch("[a-zA-Z]+") do
@@ -160,8 +162,15 @@ for data in fp:lines() do
 		for _,sense in pairs(line.senses or {}) do
 			oktag=true
 			for _,tag in pairs(sense.tags or {}) do
+				if not ptag[tag] then
+					ptag[tag]=true
+--					print(tag) 
+				end
 				if tag=="historical"
-				or tag=="Initialism"
+				or tag=="initialism"
+				or tag=="abbreviation"
+				or tag=="acronym"
+				or tag=="symbol"
 				or tag=="obsolete"
 				or tag=="archaic" then
 					oktag=false
@@ -182,21 +191,25 @@ for data in fp:lines() do
 						words[ word ]=words[ word ]..code
 					end
 
-					local list={}
 					for _,sense in pairs(line.senses or {}) do
+						local list={word}
 						for _,syn in pairs( sense.synonyms or {} ) do
-							list[#list+1]=syn.word
+							list[#list+1]=clean_word(syn.word)
+						end
+						if list[2] then
+							synonyms[#synonyms+1]=list
 						end
 					end
-					add_synonyms( word , list )
 
-					local list={}
 					for _,sense in pairs(line.senses or {}) do
+						local list={word}
 						for _,ant in pairs( sense.antonyms or {} ) do
-							list[#list+1]=ant.word
+							list[#list+1]=clean_word(ant.word)
+						end
+						if list[2] then
+							antonyms[#antonyms+1]=list
 						end
 					end
-					add_antonyms( word , list )
 
 				end
 			end
@@ -230,38 +243,31 @@ table.sort(tab,function(a,b)
 	return a[2]>b[2]
 end)
 
+local symsort=function(a,b)
+	for i=1,#a+#b do
+		if not a[i] and not a[i] then return false end
+		if not a[i] then return true end
+		if not b[i] then return false end
+		if a[i]<b[i] then return true end
+		if a[i]>b[i] then return false end
+	end
+	return false
+end
+table.sort(synonyms,symsort)
+table.sort(antonyms,symsort)
+
 do
 	local fp=io.open("synonyms.tsv","w")
-	for base,syn in pairs( synonyms ) do
-		if words[base] then
-			local line={}
-			for i,word in pairs(syn) do
-				if words[word] then
-					line[#line+1]=word
-				end
-			end
-			if line[1] then
-				fp:write( base.."\t"..table.concat(line,"\t").."\n")
-			end
-		end
+	for _,list in pairs( synonyms ) do
+		fp:write( table.concat(list,"\t").."\n")
 	end
 	fp:close()
 end
 
 do
 	local fp=io.open("antonyms.tsv","w")
-	for base,syn in pairs( antonyms ) do
-		if words[base] then
-			local line={}
-			for i,word in pairs(syn) do
-				if words[word] then
-					line[#line+1]=word
-				end
-			end
-			if line[1] then
-				fp:write( base.."\t"..table.concat(line,"\t").."\n")
-			end
-		end
+	for _,list in pairs( antonyms ) do
+		fp:write( table.concat(list,"\t").."\n")
 	end
 	fp:close()
 end
