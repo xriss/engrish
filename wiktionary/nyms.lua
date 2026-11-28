@@ -1,0 +1,168 @@
+#!/usr/bin/env gamecake 
+
+local wstr=require("wetgenes.string")
+local djon=require("djon")
+
+MAX_GLUMP=16
+
+local wordmap_to_text=function(map)
+	local list={}
+	for w in pairs(map) do
+		list[#list+1]=w
+	end
+	table.sort(list)
+	return table.concat(list,"\t"),#list
+end
+
+local text_to_wordmap=function(text)
+	local map={}
+	for word in text:gmatch("[%!a-zA-Z]+") do
+		map[word]=true
+	end
+	return map
+end
+
+local count_wordmap=function(map)
+	local c=0
+	for w in pairs(map) do
+		c=c+1
+	end
+	return c
+end
+
+local compare_wordmaps=function(a,b)
+	local ca,cb=0,0
+	local ta,tb=0,0
+	for w in pairs(a) do
+		ta=ta+1
+		if b[w] then ca=ca+1 end
+	end
+	for w in pairs(b) do
+		tb=tb+1
+		if a[w] then cb=cb+1 end
+	end
+	if ta>0 then ca=ca/ta end
+	if tb>0 then cb=cb/tb end
+	return ca,cb
+end
+
+valid_words={}
+do
+	local fp=io.open("words.tsv","r")
+	for line in fp:lines() do
+		word=line:match("[a-zA-Z]+")
+		valid_words[word]=true
+	end
+	fp:close()
+end
+
+
+syns={}
+do
+	local fp=io.open("synonyms.tsv","r")
+	for line in fp:lines() do
+		local words=text_to_wordmap(line)
+		for w in pairs(words) do
+			if not valid_words[w] then -- remove bad words
+				words[w]=nil
+			end
+		end
+		local text,count=wordmap_to_text(words)
+		if count>=2 then
+			syns[text]=words
+		end
+	end
+	fp:close()
+end
+do
+	local fp=io.open("antonyms.tsv","r")
+	for line in fp:lines() do
+		local words=text_to_wordmap("!"..line) -- add not prefix to first word
+		for w in pairs(words) do
+			local ww=w
+			if ww:sub(1,1)=="!" then ww=ww:sub(2) end -- trim not prefix
+			if not valid_words[ww] then -- remove bad words
+				words[w]=nil
+			end
+		end
+		local text,count=wordmap_to_text(words)
+		if count>=2 then
+			syns[text]=words
+		end
+	end
+	fp:close()
+end
+
+local mergemaps=function(frms)
+	local toos={}
+	local merged=false
+	for text,words in pairs( frms ) do
+
+		local newmap=true
+
+		local count=count_wordmap(words)
+		if count<=MAX_GLUMP then 
+			for text2,words2 in pairs( toos ) do
+				if count_wordmap(words2)<=MAX_GLUMP then 
+					local ca,cb=compare_wordmaps(words,words2)
+					if ca>=0.5 then -- or cb>=0.5 then
+						for w in pairs(words) do -- merge
+							words2[w]=true
+						end
+						newmap=false
+						merged=true
+						break
+					end
+				end
+			end
+		end
+		
+		if newmap and count<=MAX_GLUMP then -- new glob, drop large lists
+			local t={}
+			for w in pairs(words) do -- merge
+				t[w]=true
+			end
+			toos[t]=t
+		end
+
+	end
+
+	return toos,merged
+end
+
+local i=0
+repeat
+	i=i+1
+	print("merge",i)
+	local n,b=mergemaps(syns)
+	syns=n -- merged
+until not b
+
+do
+	local lines={}
+	local maps={}
+	for _,words in pairs( syns ) do
+		local ll={}
+		for w in pairs( words ) do
+			ll[#ll+1]=w
+		end
+		if #ll>1 then
+			table.sort(ll)
+			local s=table.concat(ll,"\t")
+			maps[s]=true
+		end
+	end
+	for map in pairs( maps ) do
+		lines[#lines+1]=map
+	end
+	table.sort(lines)
+
+	local fp=io.open("nyms.tsv","w")
+
+	for _,line in ipairs(lines) do
+		fp:write( line.."\n" )
+	end
+
+	fp:close()
+end
+
