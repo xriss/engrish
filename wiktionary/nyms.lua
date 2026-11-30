@@ -3,7 +3,7 @@
 local wstr=require("wetgenes.string")
 local djon=require("djon")
 
-MAX_GLUMP=20
+MAX_GLUMP=16
 
 local wordmap_to_text=function(map)
 	local list={}
@@ -114,16 +114,16 @@ end
 local mergemaps=function(frms)
 	local toos={}
 	local merged=false
-	for text,words in pairs( frms ) do
+	for _,words in ipairs( frms ) do
 
 		local newmap=true
 
 		local count=count_wordmap(words)
 		if count<=MAX_GLUMP then 
-			for text2,words2 in pairs( toos ) do
+			for _,words2 in ipairs( toos ) do
 				if count_wordmap(words2)<=MAX_GLUMP then 
 					local ca,cb=compare_wordmaps(words,words2)
-					if ca>=0.5 then -- or cb>=0.5 then
+					if ca>=0.5 or cb>=0.5 then
 						for w in pairs(words) do -- merge
 							words2[w]=true
 						end
@@ -132,7 +132,7 @@ local mergemaps=function(frms)
 						break
 					end
 					local ca,cb=compare_invwordmaps(words,words2)
-					if ca>=0.5 then -- or cb>=0.5 then
+					if ca>=0.5 or cb>=0.5 then
 						for ww in pairs(words) do -- merge
 							local w=ww
 							if w:sub(1,1)=="!" then w=w:sub(2) else w="!"..w end -- invert
@@ -151,12 +151,24 @@ local mergemaps=function(frms)
 			for w in pairs(words) do -- merge
 				t[w]=true
 			end
-			toos[t]=t
+			toos[#toos+1]=t
 		end
 
 	end
 
 	return toos,merged
+end
+
+do -- force order
+	local ts={}
+	for n,v in pairs(syns) do
+		ts[#ts+1]=wordmap_to_text(v)
+	end
+	syns=ts
+	table.sort(syns)
+	for i,v in ipairs(syns) do
+		syns[i]=text_to_wordmap(v)
+	end
 end
 
 local i=0
@@ -170,7 +182,7 @@ until not b
 do
 	local lines={}
 	local maps={}
-	for _,words in pairs( syns ) do
+	for _,words in ipairs( syns ) do
 		local ll={}
 		for w in pairs( words ) do
 			ll[#ll+1]=w
