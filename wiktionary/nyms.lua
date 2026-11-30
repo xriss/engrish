@@ -3,7 +3,7 @@
 local wstr=require("wetgenes.string")
 local djon=require("djon")
 
-MAX_GLUMP=16
+MAX_GLUMP=20
 
 local wordmap_to_text=function(map)
 	local list={}
@@ -34,6 +34,24 @@ local compare_wordmaps=function(a,b)
 	local ca,cb=0,0
 	local ta,tb=0,0
 	for w in pairs(a) do
+		ta=ta+1
+		if b[w] then ca=ca+1 end
+	end
+	for w in pairs(b) do
+		tb=tb+1
+		if a[w] then cb=cb+1 end
+	end
+	if ta>0 then ca=ca/ta end
+	if tb>0 then cb=cb/tb end
+	return ca,cb
+end
+
+local compare_invwordmaps=function(a,b)
+	local ca,cb=0,0
+	local ta,tb=0,0
+	for ww in pairs(a) do
+		local w=ww
+		if w:sub(1,1)=="!" then w=w:sub(2) else w="!"..w end -- invert
 		ta=ta+1
 		if b[w] then ca=ca+1 end
 	end
@@ -113,11 +131,22 @@ local mergemaps=function(frms)
 						merged=true
 						break
 					end
+					local ca,cb=compare_invwordmaps(words,words2)
+					if ca>=0.5 then -- or cb>=0.5 then
+						for ww in pairs(words) do -- merge
+							local w=ww
+							if w:sub(1,1)=="!" then w=w:sub(2) else w="!"..w end -- invert
+							words2[w]=true
+						end
+						newmap=false
+						merged=true
+						break
+					end
 				end
 			end
 		end
 		
-		if newmap and count<=MAX_GLUMP then -- new glob, drop large lists
+		if newmap then -- new glob, drop large lists
 			local t={}
 			for w in pairs(words) do -- merge
 				t[w]=true

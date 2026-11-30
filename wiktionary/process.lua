@@ -16,6 +16,9 @@ local classes={
 	["intj"]   = "o",
 	["prep"]   = "c",
 	["conj"]   = "p",
+	["det"]    = "d", -- determiner
+	["article"]= "t", -- article
+	["particle"]= "t", -- particle
 }
 
 --[[
@@ -158,6 +161,7 @@ for data in fp:lines() do
 	
 		local word=line.word:lower()
 
+--[[
 		local oktag=true
 		for _,sense in pairs(line.senses or {}) do
 			oktag=true
@@ -178,8 +182,9 @@ for data in fp:lines() do
 			end
 			if oktag then break end -- one good sense is all we need
 		end
+]]
 
-		if #word>1 and word==word:match("[a-zA-Z]+") and oktag then
+		if #word>1 and word==word:match("[a-zA-Z]+") then
 			if line.pos then
 				local code=classes[ line.pos ]
 				if code then

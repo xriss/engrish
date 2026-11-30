@@ -15,8 +15,8 @@ words={}
 do
 	local fp=io.open("page.html","r")
 	for line in fp:lines() do
---		for word in line:gmatch("%>(.+)%<%/a%>") do
-		for word in line:gmatch("[a-zA-Z]+") do
+		for word in line:gmatch("%>(.+)%<%/a%>") do
+--		for word in line:gmatch("[a-zA-Z]+") do
 			word=clean_word(word)
 			if word then
 				words[word]=true
@@ -48,10 +48,7 @@ do
 	
 	local fp=io.open("allwords.tsv","r")
 	for line in fp:lines() do
-		local word
-		for w in line:gmatch("[a-zA-Z]+") do
-			if not word then word=w end
-		end
+		local word=line:match("[a-zA-Z]+")
 		if word then
 			if words[word] then
 				list[#list+1]=line
