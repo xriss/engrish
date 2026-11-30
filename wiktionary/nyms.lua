@@ -179,6 +179,30 @@ repeat
 	syns=n -- merged
 until not b
 
+
+-- this would save some space but loose info so lets not
+--[[
+do
+	local extra_words={} -- add extrawords so we only need one file
+	for n,v in pairs(valid_words) do
+		extra_words[n]=true
+	end
+	for n,words in pairs(syns) do -- remove words we have
+		for v in pairs(words) do
+			local w=v
+			if w:sub(1,1)=="!" then w=w:sub(2) end -- trim not prefix
+			extra_words[w]=nil -- remove from map of words to add
+		end
+	end
+	local count=1
+	for n,v in pairs(extra_words) do
+		count=count+1
+		syns[#syns+1]={[n]=true} -- no syns just a single word
+	end
+	print("added",count,"single words")
+end
+]]
+
 do
 	local lines={}
 	local maps={}
@@ -187,7 +211,7 @@ do
 		for w in pairs( words ) do
 			ll[#ll+1]=w
 		end
-		if #ll>1 then
+		if #ll>0 then
 			table.sort(ll)
 			local s=table.concat(ll,"\t")
 			maps[s]=true
