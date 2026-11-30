@@ -159,7 +159,7 @@ local mergemaps=function(frms)
 	return toos,merged
 end
 
-do -- force order
+do -- force order so output is stable
 	local ts={}
 	for n,v in pairs(syns) do
 		ts[#ts+1]=wordmap_to_text(v)
