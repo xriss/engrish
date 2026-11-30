@@ -15,7 +15,7 @@ words={}
 do
 	local fp=io.open("page.html","r")
 	for line in fp:lines() do
-		for word in line:gmatch("%>(.+)%<%/a%>") do
+		for word in line:gmatch("%>([^%<]+)%<%/a%>") do
 --		for word in line:gmatch("[a-zA-Z]+") do
 			word=clean_word(word)
 			if word then
